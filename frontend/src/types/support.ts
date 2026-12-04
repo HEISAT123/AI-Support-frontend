@@ -20,8 +20,8 @@ export interface ArticleList {
 export interface Recommendation {
   articleId: string
   title: string
-  category: string
-  snippet: string
+  category?: string | null
+  snippet?: string | null
   relevance: number
   body?: string
   helpful?: boolean | null

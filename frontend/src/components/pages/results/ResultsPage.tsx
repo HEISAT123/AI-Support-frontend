@@ -19,8 +19,8 @@ function RecommendationCard({ item, requestId, first }: { item: Recommendation; 
       </span>
       <div className={styles.summary}>
         <h3>{item.title}</h3>
-        <p className={ui.muted}>{categoryLabel(item.category)}</p>
-        <p>{item.snippet}</p>
+        {item.category?.trim() && <p className={ui.muted}>{categoryLabel(item.category)}</p>}
+        {item.snippet?.trim() && <p>{item.snippet}</p>}
         <div className={styles.feedback}><FeedbackButtons requestId={requestId} articleId={item.articleId} helpful={item.helpful} /></div>
       </div>
       <Link className={ui.outline} to={`articles/${encodeURIComponent(item.articleId)}`}>Открыть<span className="visuallyHidden"> статью «{item.title}»</span></Link>

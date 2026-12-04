@@ -3,6 +3,8 @@ export const categories: Record<string, string> = {
   billing: 'Финансы',
   services: 'Услуги',
   auth: 'Личный кабинет',
+  account: 'Профиль и настройки',
+  delivery: 'Доставка',
   equipment: 'Оборудование',
   other: 'Другое',
 }

@@ -39,7 +39,7 @@ function Related({ article, recommendations, requestId }: { article: Article; re
       {items.length ? <ul className={styles.related}>
         {items.map((item) => <li key={item.id}>
           <Link to={articleLink(item.id, item.title, item.requestId)}>
-            <span><strong>{item.title}</strong><small>{categoryLabel(item.category)}</small></span>
+            <span><strong>{item.title}</strong>{item.category?.trim() && <small>{categoryLabel(item.category)}</small>}</span>
             {item.percent != null && <span className={styles.relevance} data-medium={item.percent < 75}>{item.percent}%</span>}
           </Link>
         </li>)}
@@ -57,7 +57,7 @@ function ArticleContent({ id, title, requestId, recommendations = [] }: { id: st
   const load = useCallback(async (signal: AbortSignal): Promise<Article> => {
     const found = await findArticle(id, selected?.title || title, signal)
     if (found) return found
-    if (selected?.body) return { ...selected, id, body: selected.body, tags: [], isActive: true }
+    if (selected?.body) return { ...selected, id, body: selected.body, category: selected.category ?? '', tags: [], isActive: true }
     throw new ApiError('Статья не найдена в базе знаний.', 404, 'NOT_FOUND')
   }, [id, selected, title])
   const result = useResource(load)
@@ -77,7 +77,7 @@ function ArticleContent({ id, title, requestId, recommendations = [] }: { id: st
           <div className={styles.title}>
             <h1>{article.title}</h1>
             <div className={styles.meta}>
-              <span className={`${ui.chip} ${ui.positive}`}>{categoryLabel(article.category)}</span>
+              {article.category?.trim() && <span className={`${ui.chip} ${ui.positive}`}>{categoryLabel(article.category)}</span>}
               {article.updatedAt && <span>Обновлено {displayDate(article.updatedAt)}</span>}
               {article.views != null && <span>{displayNumber(article.views)} просм.</span>}
             </div>

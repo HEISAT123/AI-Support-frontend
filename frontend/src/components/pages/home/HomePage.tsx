@@ -170,7 +170,8 @@ export default function HomePage() {
           <div className={styles.formFooter}>
             <span id="request-count" className={textLength > maxRequestLength ? ui.error : ui.muted}>{textLength}/{maxRequestLength}</span>
             <button className={ui.primary} type="submit" disabled={pending}>
-              <img src={sparkles} alt="" />{pending ? 'Анализируем обращение…' : 'Получить рекомендации'}
+              <img src={sparkles} alt="" />
+              {pending ? 'Анализируем обращение…' : error && !invalid ? 'Повторить запрос' : 'Получить рекомендации'}
             </button>
           </div>
         </form>

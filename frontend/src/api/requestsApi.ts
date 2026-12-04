@@ -5,6 +5,12 @@ type AnalysisResponse = Omit<Analysis, 'requestId' | 'text'> & {
   id?: string
   requestId?: string
   text?: string
+  classification?: {
+    category?: string | null
+    confidence?: number | null
+    entities?: Record<string, string | string[]>
+  } | null
+  meta?: { degraded?: boolean }
 }
 
 function toAnalysis(response: AnalysisResponse, submittedText?: string): Analysis {
@@ -14,7 +20,20 @@ function toAnalysis(response: AnalysisResponse, submittedText?: string): Analysi
       || typeof item.title !== 'string' || !Number.isFinite(item.relevance))) {
     throw new ApiError('Сервер вернул результат анализа в неожиданном формате.', 200)
   }
-  return { ...response, requestId, text: response.text ?? submittedText ?? 'Текст обращения недоступен.' }
+  const { classification, meta } = response
+  const entities = classification?.entities
+    ? Object.values(classification.entities).flat().filter((entity) => typeof entity === 'string' && entity.trim())
+    : response.entities
+
+  return {
+    ...response,
+    requestId,
+    text: response.text ?? submittedText ?? 'Текст обращения недоступен.',
+    category: classification?.category ?? response.category,
+    confidence: classification?.confidence ?? response.confidence,
+    entities,
+    degraded: meta?.degraded ?? response.degraded,
+  }
 }
 
 export async function analyzeRequest(text: string, signal?: AbortSignal) {
