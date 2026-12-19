@@ -81,7 +81,7 @@ export default function KnowledgePage() {
               <tbody>
                 {items.map((article) => (
                   <tr key={article.id}>
-                    <th scope="row"><Link to={`${encodeURIComponent(article.id)}?${new URLSearchParams({ title: article.title })}`}>{article.title}</Link></th>
+                    <th scope="row"><Link to={encodeURIComponent(article.id)}>{article.title}</Link></th>
                     <td><span className={ui.chip}>{categoryLabel(article.category)}</span></td>
                     <td>{displayDate(article.updatedAt)}</td>
                     <td>{displayNumber(article.views)}</td>

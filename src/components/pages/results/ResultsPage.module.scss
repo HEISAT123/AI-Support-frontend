@@ -15,10 +15,18 @@
 .score[data-level='medium'] { color: var(--amber); border-color: #e0bc78; }
 .score[data-level='low'] { color: var(--danger); border-color: #d6918c; }
 .summary { overflow-wrap: anywhere; }
+.explanation {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .92rem;
+  h4 { margin: 0; color: var(--text); font-size: inherit; }
+  ul { margin: 2px 0 0; padding-inline-start: 18px; }
+}
 .feedback { margin-top: 10px; }
 .reply { display: grid; gap: 10px; p { white-space: pre-wrap; overflow-wrap: anywhere; } }
 .context { display: grid; gap: 12px; }
 .requestText { white-space: pre-wrap; overflow-wrap: anywhere; }
+.entity { color: var(--text); background: var(--green-soft); border-radius: 4px; padding: 0 2px; font-weight: 700; }
 .confidence {
   strong { display: block; margin-top: 9px; font-size: 26px; color: var(--green); }
   progress {

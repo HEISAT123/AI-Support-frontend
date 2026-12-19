@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import Markdown from 'react-markdown'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { findArticle, getArticles } from '../../../api/knowledgeApi'
 import { useAnalysis } from '../../../hooks/useAnalysis'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
@@ -17,9 +17,9 @@ import { Status } from '../../widgets/ui/Status'
 import ui from '../../widgets/ui/ui.module.scss'
 import styles from './ArticlePage.module.scss'
 
-function articleLink(id: string, title: string, requestId?: string) {
+function articleLink(id: string, requestId?: string) {
   const base = requestId ? `/requests/${encodeURIComponent(requestId)}/articles` : '/knowledge'
-  return `${base}/${encodeURIComponent(id)}?${new URLSearchParams({ title })}`
+  return `${base}/${encodeURIComponent(id)}`
 }
 
 function Related({ article, recommendations, requestId }: { article: Article; recommendations: Recommendation[]; requestId?: string }) {
@@ -38,7 +38,7 @@ function Related({ article, recommendations, requestId }: { article: Article; re
       <h2>Похожие статьи</h2>
       {items.length ? <ul className={styles.related}>
         {items.map((item) => <li key={item.id}>
-          <Link to={articleLink(item.id, item.title, item.requestId)}>
+          <Link to={articleLink(item.id, item.requestId)}>
             <span><strong>{item.title}</strong>{item.category?.trim() && <small>{categoryLabel(item.category)}</small>}</span>
             {item.percent != null && <span className={styles.relevance} data-medium={item.percent < 75}>{item.percent}%</span>}
           </Link>
@@ -49,17 +49,17 @@ function Related({ article, recommendations, requestId }: { article: Article; re
   )
 }
 
-function ArticleContent({ id, title, requestId, recommendations = [] }: { id: string; title: string; requestId?: string; recommendations?: Recommendation[] }) {
+function ArticleContent({ id, requestId, recommendations = [] }: { id: string; requestId?: string; recommendations?: Recommendation[] }) {
   const selected = recommendations.find(({ articleId }) => articleId === id)
   const [popup, setPopup] = useState<'edit' | 'deactivate' | null>(null)
   const [success, setSuccess] = useState('')
   const navigate = useNavigate()
   const load = useCallback(async (signal: AbortSignal): Promise<Article> => {
-    const found = await findArticle(id, selected?.title || title, signal)
+    const found = await findArticle(id, signal)
     if (found) return found
     if (selected?.body) return { ...selected, id, body: selected.body, category: selected.category ?? '', tags: [], isActive: true }
     throw new ApiError('Статья не найдена в базе знаний.', 404, 'NOT_FOUND')
-  }, [id, selected, title])
+  }, [id, selected])
   const result = useResource(load)
   const article = result.status === 'success' ? result.data : undefined
   const words = article?.body.trim().split(/\s+/).length ?? 0
@@ -109,9 +109,9 @@ function ArticleContent({ id, title, requestId, recommendations = [] }: { id: st
   )
 }
 
-function RecommendationArticle({ id, title, requestId }: { id: string; title: string; requestId: string }) {
+function RecommendationArticle({ id, requestId }: { id: string; requestId: string }) {
   const result = useAnalysis(requestId)
-  if (result.status === 'success') return <ArticleContent id={id} title={title} requestId={requestId} recommendations={rankRecommendations(result.data)} />
+  if (result.status === 'success') return <ArticleContent id={id} requestId={requestId} recommendations={rankRecommendations(result.data)} />
   return <section className={ui.panel}>
     {result.status === 'error' ? <Status error onRetry={result.retry}>{result.message}</Status> : <Status>Загрузка обращения…</Status>}
   </section>
@@ -119,13 +119,11 @@ function RecommendationArticle({ id, title, requestId }: { id: string; title: st
 
 export default function ArticlePage() {
   const { requestId, articleId = '' } = useParams()
-  const [query] = useSearchParams()
-  const title = query.get('title') ?? ''
   return (
     <>
       <Link className={ui.back} to={requestId ? `/requests/${encodeURIComponent(requestId)}` : '/knowledge'}>← Назад</Link>
-      {requestId ? <RecommendationArticle key={articleId} id={articleId} title={title} requestId={requestId} />
-        : <ArticleContent key={articleId} id={articleId} title={title} />}
+      {requestId ? <RecommendationArticle key={articleId} id={articleId} requestId={requestId} />
+        : <ArticleContent key={articleId} id={articleId} />}
     </>
   )
 }

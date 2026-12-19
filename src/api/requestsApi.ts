@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../lib/apiClient'
+import { normalizeSearchText } from '../lib/searchText'
 import type { Analysis } from '../types/support'
 
 type AnalysisResponse = Omit<Analysis, 'requestId' | 'text'> & {
@@ -28,7 +29,7 @@ function toAnalysis(response: AnalysisResponse, submittedText?: string): Analysi
   return {
     ...response,
     requestId,
-    text: response.text ?? submittedText ?? 'Текст обращения недоступен.',
+    text: submittedText ?? response.text ?? 'Текст обращения недоступен.',
     category: classification?.category ?? response.category,
     confidence: classification?.confidence ?? response.confidence,
     entities,
@@ -37,7 +38,9 @@ function toAnalysis(response: AnalysisResponse, submittedText?: string): Analysi
 }
 
 export async function analyzeRequest(text: string, signal?: AbortSignal) {
-  const response = await apiRequest<AnalysisResponse>('/requests/analyze', { method: 'POST', body: { text }, signal })
+  const response = await apiRequest<AnalysisResponse>('/requests/analyze', {
+    method: 'POST', body: { text: normalizeSearchText(text) }, signal,
+  })
   return toAnalysis(response, text)
 }
 
