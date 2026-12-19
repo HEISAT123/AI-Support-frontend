@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { sendFeedback } from '../api/requestsApi'
+import { readRequestSession, recentRequestLimit, writeRequestSession, type RequestSession } from './request-session'
 import { defaultProfile, WorkspaceContext, type Profile } from './workspace-context'
 import type { Analysis } from '../types/support'
 
@@ -14,9 +15,10 @@ function readProfile(): Profile {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [recent, setRecent] = useState<Analysis[]>([])
+  const [requestSession, setRequestSession] = useState(readRequestSession)
+  const currentSession = useRef(requestSession)
+  const { recent, ratings } = requestSession
   const [profile, setProfile] = useState(readProfile)
-  const [ratings, setRatings] = useState<Record<string, boolean>>({})
   const pending = useRef(new Set<string>())
   const [pendingRatings, setPendingRatings] = useState<ReadonlySet<string>>(() => new Set())
 
@@ -29,8 +31,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setProfile(next)
   }
 
+  function saveRequestSession(next: RequestSession) {
+    currentSession.current = next
+    setRequestSession(next)
+    writeRequestSession(next)
+  }
+
   function remember(result: Analysis) {
-    setRecent((items) => [result, ...items.filter(({ requestId }) => requestId !== result.requestId)].slice(0, 30))
+    const previous = currentSession.current
+    const entries = [result, ...previous.recent.filter(({ requestId }) => requestId !== result.requestId)].slice(0, recentRequestLimit)
+    const keys = new Set(entries.flatMap(({ requestId, recommendations }) => recommendations.map(({ articleId }) => `${requestId}:${articleId}`)))
+    const savedRatings = Object.fromEntries(Object.entries(previous.ratings).filter(([key]) => keys.has(key)))
+    saveRequestSession({ recent: entries, ratings: savedRatings })
   }
 
   async function rate(requestId: string, articleId: string, helpful: boolean) {
@@ -40,7 +52,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setPendingRatings(new Set(pending.current))
     try {
       await sendFeedback(requestId, articleId, helpful)
-      setRatings((previous) => ({ ...previous, [key]: helpful }))
+      const previous = currentSession.current
+      saveRequestSession({ ...previous, ratings: { ...previous.ratings, [key]: helpful } })
     } finally {
       pending.current.delete(key)
       setPendingRatings(new Set(pending.current))
